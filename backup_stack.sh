@@ -26,9 +26,8 @@
 #    - Database dump from synapse_db container
 #    - Synapse data via rsync
 #
-# 2. Local MariaDB databases:
-#    - Nextcloud database
-#    - Forgejo database
+# 2. Local MariaDB databases (skipped if migrated to dedicated Proxmox VMs):
+#    - Nextcloud database (if nextcloud-db container is still running locally)
 #    - Any other MariaDB databases in the stack
 #
 # 3. Docker volumes and configuration:
@@ -186,64 +185,29 @@ send_signal "🚀 PiBackup v$APP_VERSION: Started. Temp: ${CURRENT_TEMP}°C, Dis
 # --- 6. Pre-Flight Retention & Cleanup ---
 log_message "Running pre-flight retention cleanup..."
 ARCHIVE_DIR="${BACKUP_LOCAL_TARGET}/archives"
-REMOTE_TARGET="${BACKUP_LOCAL_TARGET}/remote_synapse"
-mkdir -p "$ARCHIVE_DIR" "$REMOTE_TARGET"
+mkdir -p "$ARCHIVE_DIR"
 
 find "$ARCHIVE_DIR" -name "sovereign_stack_*.enc" -mtime +"${BACKUP_LOCAL_RETENTION_DAYS}" -delete
-find "$REMOTE_TARGET" -name "*.sql" -mtime +7 -delete
 
 DISK_USAGE=$(df -h "$BACKUP_LOCAL_TARGET" | awk 'NR==2 {print $5}')
 log_message "Disk Usage Target after cleanup: $DISK_USAGE"
 
-# --- 7. Remote Synapse Fleet (Lenovo via Tailscale) ---
-log_message "Processing Matrix Fleet..."
-
-IFS=',' read -r -a NAME_ARRAY <<< "${SYNAPSE_NAMES//[()]/}"
-IFS=',' read -r -a VM_ARRAY <<< "${SYNAPSE_VMS//[()]/}"
-IFS=',' read -r -a PATH_ARRAY <<< "${SYNAPSE_REMOTE_PATHS//[()]/}"
-IFS=',' read -r -a DB_CONT_ARRAY <<< "${SYNAPSE_DB_CONTAINERS//[()]/}"
-
-for i in "${!VM_ARRAY[@]}"; do
-    NAME="${NAME_ARRAY[$i]}"
-    VM_IP="${VM_ARRAY[$i]}"
-    REMOTE_PATH="${PATH_ARRAY[$i]}"
-    
-    # Fallback to the default SYNAPSE_DB_CONTAINER if the array is empty or too short
-    DB_CONTAINER="${DB_CONT_ARRAY[$i]:-$SYNAPSE_DB_CONTAINER}"
-    INSTANCE_TARGET="${REMOTE_TARGET}/${NAME}"
-
-    mkdir -p "$INSTANCE_TARGET"
-    log_message "Fishing at node: $NAME ($VM_IP) using container $DB_CONTAINER..."
-
-    # Catch stderr to report the exact reason for failure
-    TEMP_ERR=$(mktemp)
-    if ! ssh -i "$SSH_KEY_PATH" -o ConnectTimeout=10 -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
-        "$SYNAPSE_USER@$VM_IP" "sudo docker exec $DB_CONTAINER pg_dumpall -U $SYNAPSE_DB_USER" \
-        > "$INSTANCE_TARGET/${NAME}_db_dump.sql" 2> "$TEMP_ERR"; then
-        
-        REASON=$(cat "$TEMP_ERR")
-        log_message "ERROR: Database dump failed for $NAME. Reason: ${REASON:-Unknown SSH/Docker error}"
-        ERR_FOUND=1
-        FAILED_STAGES+="[RemoteDB:$NAME] "
-    fi
-    rm -f "$TEMP_ERR"
-
-    if ! rsync -avz --delete --rsync-path="sudo rsync" \
-         -e "ssh -i \"$SSH_KEY_PATH\" -o ConnectTimeout=10 -o BatchMode=yes -o StrictHostKeyChecking=accept-new" \
-         "$SYNAPSE_USER@$VM_IP:$REMOTE_PATH/" \
-         "$INSTANCE_TARGET/config/" 2>&1 | log_stream; then
-        log_message "ERROR: Sync failed for $NAME"
-        ERR_FOUND=1
-        FAILED_STAGES+="[RemoteSync:$NAME] "
-    fi
-done
+# --- 7. Remote Synapse Fleet (Skipped) ---
+# Note: Matrix VM Fleet backups are now handled exclusively by vloot-visser.sh on the pi_backup server
+# to avoid duplicate backup pulls and resource lock contention.
 
 # --- 8. Local Database Exports ---
-log_message "Exporting local MariaDB..."
-if ! sudo docker exec nextcloud-db mariadb-dump -u root -p"$NEXTCLOUD_DB_ROOT_PASSWORD" --all-databases | sudo tee "${SCRIPT_DIR}/all_databases.sql" > /dev/null 2> >(log_stream); then
-    log_message "WARNING: Local database export failed."
-    ERR_FOUND=1
-    FAILED_STAGES+="[LocalDB] "
+# Note: Nextcloud is fully migrated to dedicated Proxmox VM.
+# If nextcloud-db is still running locally, export it; otherwise skip cleanly.
+if docker ps --format '{{.Names}}' | grep -qw "nextcloud-db"; then
+    log_message "Exporting local Nextcloud MariaDB..."
+    if ! sudo docker exec nextcloud-db mariadb-dump -u root -p"$NEXTCLOUD_DB_ROOT_PASSWORD" --all-databases | sudo tee "${SCRIPT_DIR}/all_databases.sql" > /dev/null 2> >(log_stream); then
+        log_message "WARNING: Local database export failed."
+        ERR_FOUND=1
+        FAILED_STAGES+="[LocalDB] "
+    fi
+else
+    log_message "Local Nextcloud MariaDB skipped (migrated to dedicated VM)."
 fi
 
 # --- 9. Local Archive & Encryption ---
@@ -338,7 +302,14 @@ send_signal "$MSG"
 # --- 12. Email Report (msmtp Forwarder) ---
 log_message "Sending log report via msmtp forwarder..."
 
-ERR_SUMMARY=$(grep -iE "error|warning|fatal" "$LOGFILE" | tail -n 10)
+# Search for errors only from the start of this specific backup run
+START_MARKER="=== Sovereign Backup Routine v"
+START_LINE=$(grep -n "$START_MARKER" "$LOGFILE" | tail -n 1 | cut -d: -f1)
+if [ -n "$START_LINE" ]; then
+    ERR_SUMMARY=$(tail -n +"$START_LINE" "$LOGFILE" | grep -iE "error|warning|fatal" | tail -n 10)
+else
+    ERR_SUMMARY=$(grep -iE "error|warning|fatal" "$LOGFILE" | tail -n 10)
+fi
 
 {
     echo "To: hvh@freedom.nl"

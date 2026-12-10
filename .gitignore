@@ -71,6 +71,7 @@ env.*
 !.env.example
 !.backup.env.example
 .envrc
+pi-backup/usr/local/etc/vloot-visser.env
 nmap_flat.txt
 nmap_scan.txt
 socket_whitelist.txt

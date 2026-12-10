@@ -136,7 +136,7 @@ for i in "${!MATRIX_NODES[@]}"; do
 
     # Use a variable to capture database dump error outputs
     # shellcheck disable=SC2029
-    if DB_ERR_LOG=$(ssh "${SSH_OPTS[@]}" "$BACKUP_USER@$NODE" "sudo /usr/bin/docker exec $CONTAINER pg_dumpall -U synapse" > "$LOCAL_BACKUP_BASE/$NODE/db_dump_$(date +%Y%m%d).sql" 2>&1); then
+    if DB_ERR_LOG=$(ssh "${SSH_OPTS[@]}" "$BACKUP_USER@$NODE" "sudo /usr/bin/docker exec $CONTAINER pg_dumpall -U synapse" 2>&1 > "$LOCAL_BACKUP_BASE/$NODE/db_dump_$(date +%Y%m%d).sql"); then
         echo "[$(date +%T)] [$NAME] Database dump successful." >> "$SESSION_LOG"
     else
         ((VLOOT_ERRORS++))

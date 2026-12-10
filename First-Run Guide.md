@@ -50,7 +50,7 @@ Inside your network, bypass the internet for better speed and reliability:
 The stack uses two separate paths for email notifications.
 
 ### 3.1 Host-Level Alerts (msmtp)
-System alerts (Backups, Fail2ban) use the forwarder on the Pi host. Verify the connection:
+System alerts (Backups, Signal API updates) use the forwarder on the Pi host. Verify the connection:
 
     echo "Sovereign Stack: Host Alert Test" | msmtp your-email@provider.com
 

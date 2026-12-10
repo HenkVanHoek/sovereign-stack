@@ -49,7 +49,6 @@ The project follows a "Flat Root" philosophy where all logic and configuration r
     ├── alloy-config/             # Grafana Alloy collector configurations
     ├── data/                     # Persistent volumes for all Docker containers
     ├── etc/                      # Host system integration (e.g. systemd services)
-    ├── fail2ban/                 # Intrusion prevention jail and filter rules
     ├── nginx/                    # Reverse proxy custom HTML and well-known configs
     ├── pi-backup/                # Scripts and env templates deployed to backup node
     ├── unifi/                    # UniFi database initialization scripts
@@ -153,6 +152,7 @@ Deployment is handled through standard Docker Compose workflows, augmented by cu
 * **Installation:** Run `INSTALL.sh` to prepare the environment and check dependencies.
 * **Daily Operations:** Use `backup-stack.sh` for automated maintenance and data preservation.
 * **Infrastructure Mapping:** Run `infra_scanner.py` to keep NetBox updated with the latest container metadata.
+* **Deployment & Sync:** Safe allowlist-based synchronization to the `mail` Pi (`pi-mail-sync` skill / `.agents/skills/pi_mail_sync/scripts/sync_to_mail.sh`).
 
 ---
 
@@ -160,7 +160,7 @@ Deployment is handled through standard Docker Compose workflows, augmented by cu
 Security is integrated into every layer of the stack:
 * **Encrypted Storage:** AES-256 encryption for all off-site and local backup archives.
 * **Access Control:** SSH key-based authentication for all remote operations.
-* **Intrusion Prevention:** Fail2ban integration with real-time email notifications for blocked IPs.
+* **Edge & Network Protection:** Public HTTP/HTTPS traffic is filtered at the Hetzner Caddy WAF edge; SSH access is restricted to LAN/Tailscale, with NPM access logs collected via Alloy & Loki.
 
 ---
 

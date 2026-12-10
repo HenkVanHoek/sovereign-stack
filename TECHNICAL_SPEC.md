@@ -33,7 +33,7 @@ To maintain system integrity, scripts and actions are segregated by environment.
     * Deploy the s3-mount-fixer (The Janitor) to correct UID/GID ownership on FUSE mounts during initialization.
 * **Mail Architecture**:
     * Container-Native SMTP: Containerized services (and Nextcloud on its dedicated Proxmox VM) connect directly to external relays via .env variables.
-    * Host-Level Forwarder: Use msmtp on the Raspberry Pi host for system-level alerts (Backups, Fail2ban, Crontab).
+    * Host-Level Forwarder: Use msmtp on the Raspberry Pi host for system-level alerts (Backups, Signal API updates, Crontab).
 * **Database**: Export local MariaDB dumps (if running locally) using mariadb-dump. Support multi-container Matrix (Synapse) database exports via vloot-visser.sh on the backup node.
 * **Network & DNS**:
     * Implement Split-Horizon DNS via AdGuard Home rewrites for internal routing.

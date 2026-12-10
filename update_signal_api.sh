@@ -80,7 +80,12 @@ fi
 ADMIN_EMAIL="${ADMIN_EMAIL:-hvh@freedom.nl}"
 CONTAINER_NAME="signal-api"
 IMAGE_NAME="bbernhard/signal-cli-rest-api:latest"
-SIGNAL_API_URL="http://127.0.0.1:8090"
+RAW_SIGNAL_PORT="${PORT_SIGNAL_API:-127.0.0.1:8099}"
+if [[ "$RAW_SIGNAL_PORT" == *:* ]]; then
+    SIGNAL_API_URL="http://${RAW_SIGNAL_PORT}"
+else
+    SIGNAL_API_URL="http://127.0.0.1:${RAW_SIGNAL_PORT}"
+fi
 TARGET_ACCOUNT="${SIGNAL_SENDER:-+31651107603}"
 FORCE_UPDATE=0
 
@@ -167,7 +172,7 @@ if echo "$ACCOUNTS_JSON" | grep -q "${TARGET_ACCOUNT}"; then
     ACCOUNT_STATUS="Linked and active (${TARGET_ACCOUNT})"
 else
     log_msg "⚠️ ALARM: Account ${TARGET_ACCOUNT} is NOT linked or registered!"
-    log_msg "Scan the QR code to re-link: http://192.168.178.118:8090/v1/qrcodelink?device_name=sysops-mail"
+    log_msg "Scan the QR code to re-link: ${SIGNAL_API_URL}/v1/qrcodelink?device_name=sysops-mail"
     ACCOUNT_STATUS="⚠️ NOT LINKED / EXPIRED! QR code scan required."
     ERR_FOUND=1
 fi
@@ -208,7 +213,7 @@ if command -v msmtp &> /dev/null; then
             echo "ACTION REQUIRED:"
             echo "----------------"
             echo "Re-link your Signal app by opening this URL:"
-            echo "http://192.168.178.118:8090/v1/qrcodelink?device_name=sysops-mail"
+            echo "${SIGNAL_API_URL}/v1/qrcodelink?device_name=sysops-mail"
             echo ""
         fi
         echo "Detailed Log:"

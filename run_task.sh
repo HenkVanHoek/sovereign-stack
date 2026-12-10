@@ -21,7 +21,7 @@
 #    - Stack network (pi-services)
 #    - Mounted .env file
 #    - Writable /tmp as HOME
-#    - Pre-installed: pynetbox, python-dotenv, PyYAML
+#    - Pre-installed: pynetbox, python-dotenv, PyYAML, paramiko
 #
 # EXIT CODES:
 # Exit code from the Python script (0 = success)
@@ -72,7 +72,9 @@ echo "Launching $SCRIPT_TO_RUN inside Sovereign Stack environment..."
 
 # --- Execute in Docker with User Mapping and Writable HOME ---
 # We set HOME=/tmp so 'pip install --user' has write access.
-docker run -it --rm \
+DOCKER_FLAGS=()
+[ -t 0 ] && DOCKER_FLAGS=(-it)
+docker run "${DOCKER_FLAGS[@]}" --rm \
     --name sovereign-task-runner \
     --user "$(id -u):$(id -g)" \
     -e HOME=/tmp \
@@ -81,4 +83,4 @@ docker run -it --rm \
     -w /app \
     --env-file .env \
     python:3.11-slim \
-    sh -c "pip install --user --no-cache-dir pynetbox python-dotenv PyYAML && python3 $SCRIPT_TO_RUN"
+    sh -c "pip install --user --no-cache-dir pynetbox python-dotenv PyYAML paramiko && python3 $SCRIPT_TO_RUN"

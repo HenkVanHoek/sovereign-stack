@@ -41,7 +41,15 @@ To perform a clean release, follow these steps in order:
   git push origin main --tags
   ```
 
+### Step 6: Verify GitHub QC & Security Gate (MANDATORY — CMMI Level 5)
+- Immediately after pushing to GitHub, ALWAYS run the universal GitHub QC & Security gate:
+  ```bash
+  ~/.gemini/config/skills/github-qc/scripts/fetch_github_qc.py --wait --fail-on-alert
+  ```
+- If any CI workflow or CodeQL/Dependabot/Secret Scanning check fails, autonomously fetch the logs, remediate the root cause locally, commit & push the fix, and re-verify until the gate is 100% green (`✅`).
+
 ---
+
 
 ## 2. Troubleshooting & Best Practices
 

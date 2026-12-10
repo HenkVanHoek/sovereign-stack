@@ -36,5 +36,14 @@ Every new code file must include this header:
 - Every service must use `${TZ}` for timezone
 - Core services must have `watchtower.enable=false` label
 
+## Frontend & UI Standards (when modifying web UIs)
+- **Standard Lazy AJAX & Flicker-Free DOM Mandate** (per `ui-ux-design-rules` section 5 and `cmmi-level-5`): All new UI actions, forms, filters, modals, and hidden tabs must use `fetch(..., { credentials: "same-origin" })` + JSON endpoints + flicker-free in-place DOM updates (CSP-safe via `data-*` attributes and external `.js` files, avoiding `location.reload()` or blocking form-POST redirects, except true route navigation, OIDC/SAML redirects, or file downloads). Any legacy code touched during a subsequent change or code generation must be migrated immediately and verified locally with JSON contract tests, CSP/guardrail tests, and E2E tests where applicable.
+
 ## Versioning
 - Single source of truth: version.py (manual version increment by owner)
+
+## Closed-Loop GitHub QC Mandate (CMMI Level 5)
+- Before every `git push`, verify all modified scripts/configurations locally.
+- Immediately after every `git push`, ALWAYS run `~/.gemini/config/skills/github-qc/scripts/fetch_github_qc.py --wait --fail-on-alert`.
+- If any CI workflow or CodeQL/Dependabot/Secret Scanning alert fails, autonomously inspect the logs, fix the root cause, commit & push the repair, and wait until the GitHub QC gate is 100% green (`✅`) before finishing the turn.
+

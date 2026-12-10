@@ -57,3 +57,10 @@ repos:
         language: system
         types: [shell]
         args: ["--severity=warning"]
+
+      - id: check-secrets
+        name: Check Secrets
+        entry: python3 scripts/check_secrets.py
+        language: system
+        types: [text]
+

@@ -101,7 +101,6 @@ SYNC_FILES=(
     "check_docker_socket.sh"
     "check_env_consistency.sh"
     "clean_stack.sh"
-    "fail2ban/data/jail.local"
     "monitor_backup.sh"
     "required_vars.yaml"
     "restore_stack.sh"

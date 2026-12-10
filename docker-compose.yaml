@@ -34,7 +34,6 @@
 # - frigate            : NVR with AI object detection
 #
 # Security, Monitoring & Tools:
-# - fail2ban           : Intrusion prevention
 # - infra-scanner      : Network scanner for NetBox
 # - nmap-scanner       : Network scanning tool
 # - signal-api         : Signal CLI REST API
@@ -273,31 +272,6 @@ services:
       DOCKER_STEPCA_INIT_PROVISIONER_NAME: "${STEPCA_PROVISIONER_NAME}"
       DOCKER_STEPCA_INIT_PROVISIONER_PASSWORD: "${STEPCA_PROVISIONER_PASSWORD}"
     restart: "unless-stopped"
-
-  fail2ban:
-    image: crazymax/fail2ban:latest
-    container_name: fail2ban
-    restart: unless-stopped
-    network_mode: host
-    cap_add:
-      - NET_ADMIN
-      - NET_RAW
-    volumes:
-      - "${DOCKER_ROOT}/fail2ban/data:/data"
-      - "${DOCKER_ROOT}/npm/data/logs:/var/log/npm:ro"
-    environment:
-      TZ: "${TZ}"
-      F2B_LOG_TARGET: "STDOUT"
-      F2B_LOG_LEVEL: "INFO"
-      F2B_DB_PURGE_AGE: "1d"
-      SS_TPL_DESTMAIL: "${BACKUP_EMAIL}"
-      SS_TPL_SENDERNAME: "Sovereign-Security"
-      SS_TPL_SENDERMAIL: "${NEXTCLOUD_MAIL_SMTPNAME}"
-      SS_TPL_SMTPHOST: "${NEXTCLOUD_MAIL_SMTPHOST}"
-      SS_TPL_SMTPPORT: "${NEXTCLOUD_MAIL_SMTPPORT}"
-      SS_TPL_SMTPUSER: "${NEXTCLOUD_MAIL_SMTPNAME}"
-      SS_TPL_SMTPPASS: "${NEXTCLOUD_MAIL_SMTPPASSWORD}"
-      SS_TPL_SMTPTLS: "${SMTP_TLS}"
 
   glances:
     image: nicolargo/glances:latest

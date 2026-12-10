@@ -96,10 +96,12 @@ echo "[INFO] Connected to ${MAIL_USER}@${TARGET_HOST}:${REMOTE_DIR}"
 
 # Explicit allowlist of safe, non-secret operational files
 SYNC_FILES=(
+    "alloy-config/config.alloy"
     "backup_stack.sh"
     "check_docker_socket.sh"
     "check_env_consistency.sh"
     "clean_stack.sh"
+    "fail2ban/data/jail.local"
     "monitor_backup.sh"
     "required_vars.yaml"
     "restore_stack.sh"
@@ -171,12 +173,13 @@ echo "[INFO] Creating remote backup at ${BACKUP_SUBDIR}..."
 ssh "${SSH_OPTS[@]}" "${MAIL_USER}@${TARGET_HOST}" "mkdir -p '${BACKUP_SUBDIR}'"
 
 for rel in "${CHANGED_FILES[@]}"; do
-    ssh "${SSH_OPTS[@]}" "${MAIL_USER}@${TARGET_HOST}" "if [ -f '${REMOTE_DIR}/${rel}' ]; then cp -p '${REMOTE_DIR}/${rel}' '${BACKUP_SUBDIR}/${rel}'; fi"
+    ssh "${SSH_OPTS[@]}" "${MAIL_USER}@${TARGET_HOST}" "if [ -f '${REMOTE_DIR}/${rel}' ]; then mkdir -p \"\$(dirname '${BACKUP_SUBDIR}/${rel}')\" && cp -p '${REMOTE_DIR}/${rel}' '${BACKUP_SUBDIR}/${rel}'; fi"
 done
 
 # Copy changed files safely
 echo "[INFO] Syncing ${#CHANGED_FILES[@]} file(s)..."
 for rel in "${CHANGED_FILES[@]}"; do
+    ssh "${SSH_OPTS[@]}" "${MAIL_USER}@${TARGET_HOST}" "mkdir -p \"\$(dirname '${REMOTE_DIR}/${rel}')\""
     scp -q "${SSH_OPTS[@]}" "$rel" "${MAIL_USER}@${TARGET_HOST}:${REMOTE_DIR}/${rel}"
     if [[ "$rel" == *.sh ]]; then
         ssh "${SSH_OPTS[@]}" "${MAIL_USER}@${TARGET_HOST}" "chmod +x '${REMOTE_DIR}/${rel}'"

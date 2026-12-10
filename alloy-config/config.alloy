@@ -29,7 +29,7 @@ loki.write "default" {
     }
 }
 
-// Centrale filter om tijd-gezeur te voorkomen
+// Central timestamp filter to prevent clock skew issues
 loki.process "force_now" {
     forward_to = [loki.write.default.receiver]
     stage.timestamp {
@@ -38,42 +38,17 @@ loki.process "force_now" {
     }
 }
 
-// BRON 1: NPM Honeypot
+// SOURCE 1: NPM Honeypot
 local.file_match "npm_logs" {
     path_targets = [{
         "__address__" = "localhost",
-        // Gebruik **/ om ook in submappen te zoeken
+        // Use **/ to match subdirectories as well
         "filename"    = "/var/log/npm/**/*_access.log",
         "job"         = "npm_honeypot",
     }]
 }
 
-// BRON 2: Nextcloud
-local.file_match "nextcloud_logs" {
-    path_targets = [{
-        "__address__" = "localhost",
-        // We zoeken nu overal in /data/data naar .log bestanden
-        "filename"    = "/data/data/**/*.log",
-        "job"         = "nextcloud",
-    }]
-}
-
 loki.source.file "npm_scrape" {
     targets    = local.file_match.npm_logs.targets
-    forward_to = [loki.process.force_now.receiver]
-}
-
-// BRON 2: Nextcloud
-local.file_match "nextcloud_logs" {
-    path_targets = [{
-        "__address__" = "localhost",
-        // We zoeken nu overal in /data/data naar .log bestanden
-        "filename"    = "/data/data/**/*.log",
-        "job"         = "nextcloud",
-    }]
-}
-
-loki.source.file "nextcloud_scrape" {
-    targets    = local.file_match.nextcloud_logs.targets
     forward_to = [loki.process.force_now.receiver]
 }

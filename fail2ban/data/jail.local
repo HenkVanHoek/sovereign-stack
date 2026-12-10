@@ -41,9 +41,9 @@ mta = mail
 protocol = tcp
 chain = INPUT
 
-# Nextcloud jail
+# Nextcloud jail (migrated to Proxmox VM 150)
 [nextcloud]
-enabled = true
+enabled = false
 port = 80,443
 protocol = tcp
 filter = nextcloud
@@ -63,9 +63,9 @@ maxretry = 5
 bantime = 3600
 findtime = 600
 
-# Forgejo jail
+# Forgejo jail (migrated to Proxmox LXC 106)
 [forgejo]
-enabled = true
+enabled = false
 port = 80,443
 protocol = tcp
 filter = forgejo

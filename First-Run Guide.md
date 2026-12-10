@@ -9,7 +9,7 @@ This guide covers the essential post-installation steps to ensure your **soverei
 The Sovereign Stack is designed to support a **Dual Certificate Strategy** using Nginx Proxy Manager (NPM):
 
 **A. Public CAs (Let's Encrypt / Commercial CAs)**
-For outward-facing services (Nextcloud, Vaultwarden, Forgejo), use the free **Let's Encrypt** integration built into NPM. This ensures that any device trusts your server out-of-the-box.
+For outward-facing services (such as Vaultwarden, NetBox, and Proxmox-hosted services proxied through NPM like Nextcloud and Forgejo), use the free **Let's Encrypt** integration built into NPM. This ensures that any device trusts your server out-of-the-box.
 
 **B. Private Internal CA (Step-CA)**
 For internal services not exposed to the internet, Sovereign Stack provides its own Certificate Authority (Step-CA). To trust these, you must install the Sovereign Root Certificate.
@@ -55,29 +55,15 @@ System alerts (Backups, Fail2ban) use the forwarder on the Pi host. Verify the c
     echo "Sovereign Stack: Host Alert Test" | msmtp your-email@provider.com
 
 ### 3.2 Container SMTP
-Services like Nextcloud connect directly to smtp.soverin.net via credentials in the .env file. Verify this in **Nextcloud Settings → Basic Settings → Email**.
+Containerized services (such as Alert/Notification services, as well as Nextcloud on the dedicated Proxmox VM) connect to external SMTP relays via credentials in their `.env` configuration.
 
 ---
 
-## 4. Nextcloud Specialized Services
+## 4. Proxmox-Migrated Services (Nextcloud, CoTurn, Euro-Office)
 
-### 4.1 Talk (STUN/TURN)
-To enable video calls outside your network, connect the Coturn service:
-* **STUN server:** turn.yourdomain.com:3478
-* **TURN server:** turn.yourdomain.com:3478 (Use COTUR_SECRET from .env).
+> **Architecture Note:** **Nextcloud**, **CoTurn (STUN/TURN)**, **Notify Push**, **Euro-Office Document Server**, and **Forgejo** have been migrated from the local Pi `docker-compose.yaml` to dedicated Proxmox VMs/LXCs (`nextcloud-prod` VM 150 and `forgejo-server` LXC 106). On the Pi, NPM continues to reverse-proxy public HTTPS traffic to those hosts.
 
-### 4.2 High Performance Backend (Notify Push)
-1. **NPM:** Add custom location ^~ /push/ to your Nextcloud host. Forward to notify-push:7867.
-2. **Activate:**
-
-    docker exec --user 33 nextcloud-app php occ app:enable notify_push
-    docker exec --user 33 nextcloud-app php notify_push:setup [https://nextcloud.yourdomain.com/push](https://nextcloud.yourdomain.com/push)
-
-### 4.3 Euro-Office Document Server
-To integrate Euro-Office Document Server for live document editing inside Nextcloud:
-1. **Nextcloud App Store:** Install the "ONLYOFFICE" connector app in Nextcloud.
-2. **Configuration:** In Nextcloud Settings → ONLYOFFICE, configure the internal service address and the `EUROOFFICE_JWT_SECRET` key.
-3. **Detailed Guide:** See [docs/EURO_OFFICE.md](file:///home/hvhoek/PycharmProjects/sovereign-stack/docs/EURO_OFFICE.md) for step-by-step setup, NPM routing, and troubleshooting.
+For Euro-Office Document Server setup and NPM reverse-proxy integration details, see [docs/EURO_OFFICE.md](docs/EURO_OFFICE.md).
 
 ---
 
@@ -113,26 +99,26 @@ To host Matrix locally on the Pi:
 
 ## 7. Homarr Dashboard Integration
 
-| Service | Internal Docker URL | Official Source | Status |
-| :--- | :--- | :--- | :--- |
-| **Homarr** | http://homarr:7575 | [https://homarr.dev](https://homarr.dev) | Active |
-| **Nextcloud** | http://nextcloud-app:80 | [https://nextcloud.com](https://nextcloud.com) | Active |
-| **Vaultwarden** | http://vaultwarden:80 | [https://github.com/dani-garcia/vaultwarden](https://github.com/dani-garcia/vaultwarden) | Active |
-| **Forgejo** | http://forgejo:3000 | [https://forgejo.org](https://forgejo.org) | Active |
-| **NetBox** | http://netbox:8085 | [https://netboxlabs.com](https://netboxlabs.com) | Active |
-| **AdGuard Home** | http://adguardhome:3000 | [https://adguard.com/adguard-home.html](https://adguard.com/adguard-home.html) | Active |
-| **Home Assistant** | http://homeassistant:8123 | [https://home-assistant.io](https://home-assistant.io) | Active |
-| **Frigate** | http://frigate:5000 | [https://frigate.video](https://frigate.video) | Active |
-| **UniFi** | https://unifi:8443 | [https://ui.com](https://ui.com) | Active |
-| **Signal-API** | http://signal-api:8080 | [https://github.com/bbernhard/signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api) | Active |
-| **Matrix Synapse** | http://synapse:8008 | [https://matrix.org](https://matrix.org) | Commented |
-| **Element Web** | http://element:80 | [https://element.io](https://element.io) | Commented |
-| **Pushmatrix** | http://pushmatrix:8571 | [https://github.com/bonukai/pushmatrix](https://github.com/bonukai/pushmatrix) | Commented |
-| **Grafana** | http://grafana:3000 | [https://grafana.com](https://grafana.com) | Active |
-| **Loki** | http://loki:3100 | [https://grafana.com/oss/loki](https://grafana.com/oss/loki) | Active |
-| **Alloy** | (collector) | [https://grafana.com/oss/alloy](https://grafana.com/oss/alloy) | Active |
-| **Uptime Kuma** | http://uptime-kuma:3001 | [https://github.com/louislam/uptime-kuma](https://github.com/louislam/uptime-kuma) | Active |
-| **Euro-Office** | http://eurooffice-docserver:80 | [https://github.com/euro-office/documentserver](https://github.com/euro-office/documentserver) | Active |
+| Service            | Internal Docker URL            | Official Source                                                                                      | Status             |
+|:-------------------|:-------------------------------|:-----------------------------------------------------------------------------------------------------|:-------------------|
+| **Homarr**         | http://homarr:7575             | [https://homarr.dev](https://homarr.dev)                                                             | Active             |
+| **Nextcloud**      | N/A (Proxmox VM 150)           | [https://nextcloud.com](https://nextcloud.com)                                                       | Migrated (Proxmox) |
+| **Vaultwarden**    | http://vaultwarden:80          | [https://github.com/dani-garcia/vaultwarden](https://github.com/dani-garcia/vaultwarden)             | Active             |
+| **Forgejo**        | N/A (Proxmox LXC 106)          | [https://forgejo.org](https://forgejo.org)                                                           | Migrated (Proxmox) |
+| **NetBox**         | http://netbox:8085             | [https://netboxlabs.com](https://netboxlabs.com)                                                     | Active             |
+| **AdGuard Home**   | http://adguardhome:3000        | [https://adguard.com/adguard-home.html](https://adguard.com/adguard-home.html)                       | Active             |
+| **Home Assistant** | http://homeassistant:8123      | [https://home-assistant.io](https://home-assistant.io)                                               | Active             |
+| **Frigate**        | http://frigate:5000            | [https://frigate.video](https://frigate.video)                                                       | Active             |
+| **UniFi**          | https://unifi:8443             | [https://ui.com](https://ui.com)                                                                     | Active             |
+| **Signal-API**     | http://signal-api:8080         | [https://github.com/bbernhard/signal-cli-rest-api](https://github.com/bbernhard/signal-cli-rest-api) | Active             |
+| **Matrix Synapse** | http://synapse:8008            | [https://matrix.org](https://matrix.org)                                                             | Commented          |
+| **Element Web**    | http://element:80              | [https://element.io](https://element.io)                                                             | Commented          |
+| **Pushmatrix**     | http://pushmatrix:8571         | [https://github.com/bonukai/pushmatrix](https://github.com/bonukai/pushmatrix)                       | Commented          |
+| **Grafana**        | http://grafana:3000            | [https://grafana.com](https://grafana.com)                                                           | Active             |
+| **Loki**           | http://loki:3100               | [https://grafana.com/oss/loki](https://grafana.com/oss/loki)                                         | Active             |
+| **Alloy**          | (collector)                    | [https://grafana.com/oss/alloy](https://grafana.com/oss/alloy)                                       | Active             |
+| **Uptime Kuma**    | http://uptime-kuma:3001        | [https://github.com/louislam/uptime-kuma](https://github.com/louislam/uptime-kuma)                   | Active             |
+| **Euro-Office**    | N/A (Proxmox VM 150)           | [https://github.com/euro-office/documentserver](https://github.com/euro-office/documentserver)       | Migrated (Proxmox) |
 
 ---
 
@@ -151,7 +137,7 @@ To host Matrix locally on the Pi:
 
 ---
 
-## 8. Verifying the Sovereign Guards
+## 9. Verifying the Sovereign Guards
 
 Perform a manual "Pre-flight" check to ensure integrity:
 1. **The Sentinel:** Run ./verify_env.sh. It must exit silently.

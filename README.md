@@ -103,7 +103,7 @@ All port assignments are centralized in `.env` for easy management. See `PORT_*`
 | Nginx Proxy Manager | ${PORT_NPM_HTTP}              | HTTP (Reverse Proxy)  |
 | Nginx Proxy Manager | ${PORT_NPM_HTTPS}             | HTTPS (Reverse Proxy) |
 | Nginx Proxy Manager | ${PORT_NPM_ADMIN}             | Admin UI              |
-| Nextcloud           | ${PORT_NEXTCLOUD}             | Cloud storage         |
+| Nextcloud           | Migrated (Proxmox VM 150)     | Cloud storage (proxied via NPM) |
 | NetBox              | ${PORT_NETBOX}                | IPAM/DCIM             |
 | UniFi Controller    | ${PORT_UNIFI_HTTPS}           | HTTPS                 |
 | UniFi Controller    | ${PORT_UNIFI_STUN}            | STUN (UDP)            |
@@ -123,11 +123,11 @@ All port assignments are centralized in `.env` for easy management. See `PORT_*`
 | Grafana             | ${PORT_GRAFANA}               | Metrics & logging UI  |
 | Loki                | ${PORT_LOKI}                  | Log aggregation       |
 | Step-CA             | ${PORT_STEP_CA}               | Internal CA           |
-| Coturn              | ${PORT_COTURN}                | TURN/STUN             |
-| Forgejo             | ${PORT_FORGEJO_SSH}           | Git SSH               |
+| Coturn              | Migrated (Proxmox VM 150)     | TURN/STUN (Nextcloud Talk HPB)  |
+| Forgejo             | Migrated (Proxmox LXC 106)    | Git Server & SSH (proxied)      |
 | Signal API          | ${PORT_SIGNAL_API}            | Signal REST           |
 | Uptime Kuma         | 3001                          | Fleet monitoring      |
-| Euro-Office Server  | N/A (Internal)                | Document Server (see [docs/EURO_OFFICE.md](file:///home/hvhoek/PycharmProjects/sovereign-stack/docs/EURO_OFFICE.md)) |
+| Euro-Office Server  | Migrated (Proxmox VM 150)     | Document Server (see [docs/EURO_OFFICE.md](docs/EURO_OFFICE.md)) |
 | Vaultwarden         | N/A (Proxied)                 | Password Manager      |
 | Glances             | 61208 (Host)                  | System monitoring UI  |
 
@@ -167,8 +167,7 @@ Security is integrated into every layer of the stack:
 ## 9. Communication & Alerts
 * **SMTP Integration:** Centralized mail configuration for Nextcloud and system alerts.
 * **Real-time Notifications:** Signal Messenger API integration for mission-critical backup and security reports.
-* **Secure Relays:** CoTurn (STUN/TURN) enables encrypted voice/video calls via Nextcloud Talk.
-* **Collaborative Office:** Euro-Office Integration enables real-time document editing in Nextcloud (see [docs/EURO_OFFICE.md](file:///home/hvhoek/PycharmProjects/sovereign-stack/docs/EURO_OFFICE.md)).
+* **Secure Relays & Office:** CoTurn (STUN/TURN) and Euro-Office integration have been migrated alongside Nextcloud to a dedicated Proxmox VM (`nextcloud-prod`, see [docs/EURO_OFFICE.md](docs/EURO_OFFICE.md)).
 
 ---
 

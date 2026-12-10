@@ -248,6 +248,22 @@ services:
     networks:
       - pi-services
 
+  # --- Nginx Proxy Manager Prometheus Exporter ---
+  npm-exporter:
+    container_name: npm-exporter
+    image: nginx/nginx-prometheus-exporter:latest
+    restart: unless-stopped
+    environment:
+      TZ: "${TZ}"
+    command:
+      - "-nginx.scrape-uri=http://npm:8082/stub_status"
+    ports:
+      - "9113:9113"
+    depends_on:
+      - npm
+    networks:
+      - pi-services
+
   # --- Step-CA (PKI) ---
   step-ca:
     image: "smallstep/step-ca"
@@ -308,155 +324,6 @@ services:
       TZ: "${TZ}"
       GLANCES_OPT: "-w"
 
-  nextcloud-db:
-    image: mariadb:10.11
-    container_name: nextcloud-db
-    restart: always
-    command: >
-      --transaction-isolation=READ-COMMITTED
-      --log-bin=binlog
-      --binlog-format=ROW
-    labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-    env_file: .env
-    networks:
-      - nextcloud-internal
-    volumes:
-      - "${DOCKER_ROOT}/nextcloud/db:/var/lib/mysql"
-    environment:
-      TZ: "${TZ}"
-      MYSQL_ROOT_PASSWORD: "${NEXTCLOUD_DB_ROOT_PASSWORD}"
-      MYSQL_PASSWORD: "${NEXTCLOUD_DB_PASSWORD}"
-      MYSQL_DATABASE: "${NEXTCLOUD_DB_NAME}"
-      MYSQL_USER: "${NEXTCLOUD_DB_USER}"
-
-  # --- Nextcloud Database Dumper ---
-  nextcloud-db-dumper:
-    image: databack/mysql-backup:latest
-    container_name: nextcloud-db-dumper
-    restart: always
-    labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-    environment:
-      TZ: "${TZ}"
-      DB_SERVER: "nextcloud-db"
-      DB_USER: "${NEXTCLOUD_DB_USER}"
-      DB_PASS: "${NEXTCLOUD_DB_PASSWORD}"
-      DB_NAMES: "${NEXTCLOUD_DB_NAME}"
-      DB_DUMP_CRON: "0 2 * * *"
-      DB_DUMP_TARGET: "/backups"
-      CLEANUP_OLDER_THAN: "3"
-    networks:
-      - nextcloud-internal
-    depends_on:
-      - nextcloud-db
-    volumes:
-      - "${DOCKER_ROOT}/nextcloud/db_dumps:/backups"
-
-  nextcloud-redis:
-    image: redis:alpine
-    container_name: nextcloud-redis
-    restart: always
-    labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-    environment:
-      TZ: "${TZ}"
-    networks:
-      - nextcloud-internal
-
-  # --- Nextcloud ---
-  nextcloud-app:
-    image: nextcloud:stable
-    container_name: nextcloud-app
-    restart: always
-    labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-    depends_on:
-      - nextcloud-db
-      - nextcloud-redis
-    env_file: .env
-    ports:
-      - "${PORT_NEXTCLOUD}:80"
-    networks:
-      - pi-services
-      - nextcloud-internal
-    volumes:
-      - "${DOCKER_ROOT}/nextcloud/data:/var/www/html"
-    environment:
-      TZ: "${TZ}"
-      MYSQL_PASSWORD: "${NEXTCLOUD_DB_PASSWORD}"
-      MYSQL_DATABASE: "${NEXTCLOUD_DB_NAME}"
-      MYSQL_USER: "${NEXTCLOUD_DB_USER}"
-      MYSQL_HOST: "nextcloud-db"
-      REDIS_HOST: "nextcloud-redis"
-      NEXTCLOUD_TRUSTED_DOMAINS: "${NEXTCLOUD_TRUSTED_DOMAINS}"
-      MAIL_FROM_ADDRESS: "${NEXTCLOUD_MAIL_FROM_ADDRESS}"
-      MAIL_DOMAIN: "${NEXTCLOUD_MAIL_DOMAIN}"
-      SMTP_HOST: "${NEXTCLOUD_MAIL_SMTPHOST}"
-      SMTP_PORT: "${NEXTCLOUD_MAIL_SMTPPORT}"
-      SMTP_SECURE: "${NEXTCLOUD_MAIL_SMTPSECURE}"
-      SMTP_AUTHTYPE: "LOGIN"
-      SMTP_AUTH: "${NEXTCLOUD_MAIL_SMTPAUTH}"
-      SMTP_NAME: "${NEXTCLOUD_MAIL_SMTPNAME}"
-      SMTP_PASSWORD: "${NEXTCLOUD_MAIL_SMTPPASSWORD}"
-      PHP_OPCACHE_JIT: "disable"
-      DISABLE_IMAGICK: "1"
-
-  # --- Coturn (TURN Server) ---
-  coturn:
-    image: coturn/coturn:latest
-    container_name: coturn
-    restart: unless-stopped
-    networks:
-      - pi-services
-    ports:
-      - "${PORT_COTURN}:3478/tcp"
-      - "${PORT_COTURN}:3478/udp"
-    environment:
-      TZ: "${TZ}"
-      TURN_SECRET: "${COTUR_SECRET}"
-      TURN_SERVER_NAME: "turn.${DOMAIN}"
-      TURN_REALM: "turn.${DOMAIN}"
-    command:
-      - --log-file=stdout
-      - --listening-port=3478
-      - --min-port=${COTURN_MIN_PORT}
-      - --max-port=${COTURN_MAX_PORT}
-      - --user-quota=100
-      - --total-quota=1000
-      - --stale-nonce
-      - --no-stdout-log
-
-  eurooffice-docserver:
-    image: ghcr.io/euro-office/documentserver:latest
-    container_name: eurooffice-docserver
-    restart: always
-    environment:
-      - EXAMPLE_ENABLED=true
-      - JWT_SECRET=${EUROOFFICE_JWT_SECRET}
-    networks:
-      - pi-services
-
-  notify-push:
-    image: nextcloud:stable
-    container_name: notify-push
-    restart: unless-stopped
-    depends_on:
-      - nextcloud-app
-      - nextcloud-db
-      - nextcloud-redis
-    environment:
-      TZ: "${TZ}"
-      PORT: "7867"
-      NEXTCLOUD_URL: "https://nextcloud.${DOMAIN}"
-    volumes:
-      - "${DOCKER_ROOT}/nextcloud/data:/var/www/html"
-    entrypoint: [ "/var/www/html/custom_apps/notify_push/bin/aarch64/notify_push" ]
-    command: [ "/var/www/html/config/config.php" ]
-    networks:
-      - pi-services
-      - nextcloud-internal
-
   # --- Homarr (Dashboard) ---
   homarr:
     container_name: homarr
@@ -472,75 +339,6 @@ services:
       SECRET_ENCRYPTION_KEY: "ef1de403815c40dc514e70088db2feee09c35fb5944fa2988517e27af3da4293"
     networks:
       - pi-services
-
-  forgejo-db:
-    container_name: forgejo-db
-    image: mariadb:10.11
-    restart: always
-    networks:
-      - pi-services
-    environment:
-      TZ: "${TZ}"
-      MYSQL_ROOT_PASSWORD: "${NEXTCLOUD_DB_ROOT_PASSWORD}"
-      MYSQL_PASSWORD: "${FORGEJO_DB_PASSWORD}"
-      MYSQL_DATABASE: "${FORGEJO_DB_NAME}"
-      MYSQL_USER: "${FORGEJO_DB_USER}"
-    labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-    volumes:
-      - "${DOCKER_ROOT}/forgejo/db:/var/lib/mysql"
-
-  # --- Forgejo Database Dumper ---
-  forgejo-db-dumper:
-    image: databack/mysql-backup:latest
-    container_name: forgejo-db-dumper
-    restart: always
-    labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-    environment:
-      TZ: "${TZ}"
-      DB_SERVER: "forgejo-db"
-      DB_USER: "${FORGEJO_DB_USER}"
-      DB_PASS: "${FORGEJO_DB_PASSWORD}"
-      DB_NAMES: "${FORGEJO_DB_NAME}"
-      DB_DUMP_CRON: "0 2 * * *"
-      DB_DUMP_TARGET: "/backups"
-      CLEANUP_OLDER_THAN: "3"
-    networks:
-      - pi-services
-    depends_on:
-      - forgejo-db
-    volumes:
-      - "${DOCKER_ROOT}/forgejo/db_dumps:/backups"
-
-  forgejo:
-    container_name: forgejo
-    image: codeberg.org/forgejo/forgejo:15.0.2
-    restart: unless-stopped
-    depends_on:
-      - forgejo-db
-    networks:
-      - pi-services
-    environment:
-      TZ: "${TZ}"
-      USER: "git"
-      USER_UID: "1000"
-      USER_GID: "1000"
-      FORGEJO__database__DB_TYPE: "mysql"
-      FORGEJO__database__HOST: "forgejo-db:3306"
-      FORGEJO__database__NAME: "${FORGEJO_DB_NAME}"
-      FORGEJO__database__USER: "${FORGEJO_DB_USER}"
-      FORGEJO__database__PASSWD: "${FORGEJO_DB_PASSWORD}"
-      FORGEJO__server__DOMAIN: "${DOMAIN}"
-      FORGEJO__server__ROOT_URL: "https://git.${DOMAIN}"
-      FORGEJO__SERVER__HTTP_PORT: "${FORGEJO__SERVER__HTTP_PORT}"
-    labels:
-      - "com.centurylinklabs.watchtower.enable=false"
-    volumes:
-      - "${DOCKER_ROOT}/forgejo/data:/data"
-      - "/etc/localtime:/etc/localtime:ro"
-    ports:
-      - "${PORT_FORGEJO_SSH}:22"
 
   # --- Signal-CLI REST API ---
   signal-api:
@@ -986,7 +784,3 @@ networks:
   pi-services:
     name: pi-services
     driver: bridge
-  nextcloud-internal:
-    name: nextcloud-internal
-    driver: bridge
-    internal: true

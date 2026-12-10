@@ -10,10 +10,10 @@
 ## 2. Execution Context: DEV vs. TARGET
 To maintain system integrity, scripts and actions are segregated by environment.
 
-| Environment | Machine | Role | Primary Tools & Scripts |
-| :--- | :--- | :--- | :--- |
-| **DEV** | Windows Host (PyCharm) | Development, Versioning, Git Logic | release.ps1, version.py, Git (Commit/Tag/Push) |
-| **TARGET** | Linux VM (Debian/Pi OS) | Testing, Orchestration, Automation | clean_stack.sh, infra_scanner.py, backup_stack.sh |
+| Environment | Machine                 | Role                               | Primary Tools & Scripts                           |
+|:------------|:------------------------|:-----------------------------------|:--------------------------------------------------|
+| **DEV**     | Windows Host (PyCharm)  | Development, Versioning, Git Logic | release.ps1, version.py, Git (Commit/Tag/Push)    |
+| **TARGET**  | Linux VM (Debian/Pi OS) | Testing, Orchestration, Automation | clean_stack.sh, infra_scanner.py, backup_stack.sh |
 
 ## 3. Safety & Security Guards (Mandatory for Linux scripts)
 * **Root Prevention**: Check if EUID is 0; exit if run as root/sudo (protects SSH identity).
@@ -32,13 +32,13 @@ To maintain system integrity, scripts and actions are segregated by environment.
     * Use Rclone FUSE mounts for hardware-independent storage access.
     * Deploy the s3-mount-fixer (The Janitor) to correct UID/GID ownership on FUSE mounts during initialization.
 * **Mail Architecture**:
-    * Container-Native SMTP: Nextcloud connects directly to external relays via .env variables.
+    * Container-Native SMTP: Containerized services (and Nextcloud on its dedicated Proxmox VM) connect directly to external relays via .env variables.
     * Host-Level Forwarder: Use msmtp on the Raspberry Pi host for system-level alerts (Backups, Fail2ban, Crontab).
-* **Database**: Export Nextcloud MariaDB dumps using mariadb-dump. Support multi-container Matrix (Synapse) database exports via environment arrays.
+* **Database**: Export local MariaDB dumps (if running locally) using mariadb-dump. Support multi-container Matrix (Synapse) database exports via vloot-visser.sh on the backup node.
 * **Network & DNS**:
     * Implement Split-Horizon DNS via AdGuard Home rewrites for internal routing.
     * Matrix (Synapse) integration via Reverse Proxy for externally hosted instances.
-    * Deploy Euro-Office Document Server for office editing capabilities integrated with Nextcloud.
+    * Nextcloud, CoTurn (STUN/TURN), Euro-Office Document Server, and Forgejo run on dedicated Proxmox VMs/LXCs, proxied via NPM.
     * Deploy Uptime Kuma for fleet-wide active service monitoring and alerting.
 * **WOL Utility**: Use wake_target.sh for remote backup targets (configurable via `BACKUP_OFFSITE_WOL` in `.env`).
 * **Permission Strategy**: Target scripts must use surgical chown (UID-specific: 33/100/999/70/1000).
